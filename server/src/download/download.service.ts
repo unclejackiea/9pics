@@ -73,9 +73,8 @@ export class DownloadService {
 	/**
 	 * 生成下载链接
 	 */
-	async generateDownloadUrl(imageUrls: string[]): Promise<string> {
-		// 这里返回第一张图片的 URL 作为示例
-		// 实际场景中可以将 9 张图片打包成 ZIP
-		return imageUrls[0] || '';
+	async generateDownloadUrl(imageUrl: string): Promise<string> {
+		// 返回九宫格分镜图的 URL
+		return imageUrl || '';
 	}
 }

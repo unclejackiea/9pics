@@ -1,5 +1,5 @@
-import { View, Text, Image, Button, Input } from '@tarojs/components';
-import Taro, { useLoad , downloadFile as TaroDownloadFile } from '@tarojs/taro';
+import { View, Text, Image, Button } from '@tarojs/components';
+import Taro, { useLoad, downloadFile as TaroDownloadFile } from '@tarojs/taro';
 import { useState } from 'react';
 import { Network } from '@/network';
 import './index.css';
@@ -8,17 +8,21 @@ const IndexPage = () => {
 	const [uploadedImage, setUploadedImage] = useState('');
 	const [originalImageKey, setOriginalImageKey] = useState('');
 	const [originalImageUrl, setOriginalImageUrl] = useState('');
-	const [stylePrompt, setStylePrompt] = useState('春节喜庆风格');
-	const [generatedImages, setGeneratedImages] = useState<string[]>([]);
+	const [selectedPrompt, setSelectedPrompt] = useState('春节喜庆风格');
+	const [style, setStyle] = useState('春节喜庆风格');
+	const [generatedImageUrl, setGeneratedImageUrl] = useState(''); // 单张九宫格分镜图
 	const [caption, setCaption] = useState('');
 	const [photoId, setPhotoId] = useState('');
 	const [isGenerating, setIsGenerating] = useState(false);
 	const [userId, setUserId] = useState('');
 	const [freeDownloads, setFreeDownloads] = useState(0);
+	const [presets, setPresets] = useState<any[]>([]); // 预设提示词列表
 
 	useLoad(async () => {
 		// 初始化用户（模拟登录）
 		await initUser();
+		// 加载预设提示词
+		await loadPresets();
 	});
 
 	// 初始化用户
@@ -40,6 +44,33 @@ const IndexPage = () => {
 		} catch (error) {
 			console.error('初始化用户失败:', error);
 		}
+	};
+
+	// 加载预设提示词
+	const loadPresets = async () => {
+		try {
+			const res = await Network.request({
+				url: '/api/admin/presets',
+				method: 'GET',
+			});
+
+			if (res.data.code === 200 && res.data.data) {
+				setPresets(res.data.data);
+				// 默认选择第一个
+				if (res.data.data.length > 0) {
+					setSelectedPrompt(res.data.data[0].prompt);
+					setStyle(res.data.data[0].name);
+				}
+			}
+		} catch (error) {
+			console.error('加载预设提示词失败:', error);
+		}
+	};
+
+	// 选择预设提示词
+	const selectPreset = (preset: any) => {
+		setSelectedPrompt(preset.prompt);
+		setStyle(preset.name);
 	};
 
 	// 选择图片
@@ -119,14 +150,15 @@ const IndexPage = () => {
 					userId,
 					originalImageKey,
 					originalImageUrl,
-					stylePrompt,
+					stylePrompt: selectedPrompt,
+					style,
 				},
 			});
 
 			Taro.hideLoading();
 
 			if (res.data.code === 200 && res.data.data) {
-				setGeneratedImages(res.data.data.generatedImageUrls);
+				setGeneratedImageUrl(res.data.data.generatedImageUrl); // 单张图URL
 				setCaption(res.data.data.caption);
 				setPhotoId(res.data.data.photoId);
 				Taro.showToast({
@@ -254,6 +286,18 @@ const IndexPage = () => {
 		}
 	};
 
+	// 微信分享
+	useLoad(() => {
+		// 配置微信分享
+		Taro.onShareAppMessage(() => {
+			return {
+				title: '🧧 朋友圈九宫格 - AI智能生成',
+				path: '/pages/index/index',
+				imageUrl: generatedImageUrl || '',
+			};
+		});
+	});
+
 	return (
 		<View className="min-h-screen bg-gradient-to-b from-red-50 to-orange-50">
 			{/* 顶部装饰 */}
@@ -303,23 +347,33 @@ const IndexPage = () => {
 					)}
 				</View>
 
-				{/* 提示词输入 */}
+				{/* 预设提示词选择 */}
 				<View className="bg-white rounded-3xl p-4 shadow-md border-2 border-red-100 mb-4">
 					<Text className="block text-lg font-semibold text-red-900 mb-3">
-						🎨 风格提示词
+						🎨 选择风格
 					</Text>
-					<View className="bg-red-50 rounded-2xl p-3 border-2 border-red-100">
-						<Input
-  className="w-full bg-transparent text-base"
-  placeholder="输入风格提示词，如：春节喜庆风格"
-  value={stylePrompt}
-  onInput={(e) => setStylePrompt(e.detail.value)}
-						/>
+					<View className="flex flex-wrap gap-2">
+						{presets.map((preset) => (
+							<View
+  key={preset.id}
+  className={`px-4 py-2 rounded-full border-2 transition-all ${
+									style === preset.name
+										? 'bg-red-600 text-white border-red-600'
+										: 'bg-red-50 text-red-600 border-red-200'
+								}`}
+  onClick={() => selectPreset(preset)}
+							>
+								<Text className="text-sm">
+									{preset.icon && <Text className="mr-1">{preset.icon}</Text>}
+									{preset.name}
+								</Text>
+							</View>
+						))}
 					</View>
 				</View>
 
 				{/* 生成按钮 */}
-				{!isGenerating && generatedImages.length === 0 && (
+				{!isGenerating && !generatedImageUrl && (
 					<Button
   className="w-full bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg rounded-2xl py-4 shadow-lg"
   onClick={generateNineGrid}
@@ -339,21 +393,18 @@ const IndexPage = () => {
 				)}
 
 				{/* 生成结果展示 */}
-				{generatedImages.length > 0 && (
+				{generatedImageUrl && (
 					<View className="bg-white rounded-3xl p-4 shadow-lg border-4 border-red-100 mb-4">
 						{/* 九宫格展示 */}
 						<Text className="block text-xl font-bold text-red-900 mb-4">
-							🖼️ 九宫格展示
+							🖼️ 九宫格分镜图
 						</Text>
-						<View className="grid grid-cols-3 gap-2 bg-red-50 rounded-2xl p-3 mb-4">
-							{generatedImages.map((url, index) => (
-								<Image
-  key={index}
-  className="w-full aspect-square object-cover rounded-xl"
-  src={url}
-  mode="aspectFill"
-								/>
-							))}
+						<View className="bg-red-50 rounded-2xl p-3 mb-4">
+							<Image
+  className="w-full rounded-xl"
+  src={generatedImageUrl}
+  mode="widthFix"
+							/>
 						</View>
 
 						{/* 文案展示 */}
@@ -395,6 +446,7 @@ const IndexPage = () => {
 							<Button
   className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-xl py-3"
   onClick={shareToFriend}
+  openType="share"
 							>
 								🎊 分享给好友（获得免费次数）
 							</Button>

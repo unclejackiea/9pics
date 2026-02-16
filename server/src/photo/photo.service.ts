@@ -16,41 +16,34 @@ export class PhotoService {
 	}
 
 	/**
-	 * 生成九宫格图片
+	 * 生成九宫格分镜图（生成一张图，包含9个分镜）
 	 */
 	async generateNineGrid(imageUrl: string, stylePrompt: string, userId: string): Promise<{
-		generatedImageUrls: string[];
+		generatedImageUrl: string;
 	}> {
-		console.log('开始生成九宫格:', { imageUrl, stylePrompt, userId });
+		console.log('开始生成九宫格分镜图:', { imageUrl, stylePrompt, userId });
 
-		// 生成 9 张图片
-		const promises: Promise<any>[] = [];
-		for (let i = 0; i < 9; i++) {
-			const prompt = `生成一张${stylePrompt}风格的图片，这是第${i + 1}张九宫格图片，保持风格一致。参考图片：${imageUrl}`;
-			promises.push(
-				this.imageClient.generate({
-					prompt,
-					image: imageUrl,
-					size: '2K',
-					watermark: false,
-				}),
-			);
+		// 生成一张包含9个分镜的图片
+		const prompt = `生成一张${stylePrompt}风格的九宫格分镜图，将图片分成3x3的九个格子，每个格子展示不同的场景，保持风格统一。参考图片：${imageUrl}`;
+
+		const response = await this.imageClient.generate({
+			prompt,
+			image: imageUrl,
+			size: '4K', // 使用更高分辨率，确保九宫格清晰
+			watermark: false,
+		});
+
+		const helper = this.imageClient.getResponseHelper(response);
+
+		if (!helper.success || helper.imageUrls.length === 0) {
+			throw new Error('生成失败');
 		}
 
-		// 等待所有图片生成完成
-		const responses = await Promise.all(promises);
-		const generatedImageUrls: string[] = [];
+		const generatedImageUrl = helper.imageUrls[0];
 
-		for (const response of responses) {
-			const helper = this.imageClient.getResponseHelper(response);
-			if (helper.success && helper.imageUrls.length > 0) {
-				generatedImageUrls.push(helper.imageUrls[0]);
-			}
-		}
+		console.log('九宫格分镜图生成完成:', generatedImageUrl);
 
-		console.log('九宫格生成完成:', { count: generatedImageUrls.length });
-
-		return { generatedImageUrls };
+		return { generatedImageUrl };
 	}
 
 	/**
@@ -90,7 +83,7 @@ export class PhotoService {
 	async createPhotoRecord(data: {
 		userId: string;
 		originalImageKey: string;
-		generatedImageUrls: string[];
+		generatedImageUrl: string; // 九宫格分镜图URL（单张）
 		caption: string;
 		stylePrompt: string;
 	}): Promise<string> {
@@ -101,7 +94,7 @@ export class PhotoService {
 			.insert({
 				user_id: data.userId,
 				original_image_key: data.originalImageKey,
-				generated_image_urls: data.generatedImageUrls as any,
+				generated_image_url: data.generatedImageUrl, // 使用单张图URL
 				caption: data.caption,
 				style_prompt: data.stylePrompt,
 			})

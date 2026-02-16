@@ -5,9 +5,10 @@ import { UploadModule } from './upload/upload.module';
 import { PhotoModule } from './photo/photo.module';
 import { UserModule } from './user/user.module';
 import { DownloadModule } from './download/download.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
-	imports: [UploadModule, PhotoModule, UserModule, DownloadModule],
+	imports: [UploadModule, PhotoModule, UserModule, DownloadModule, AdminModule],
 	controllers: [AppController],
 	providers: [AppService],
 })
