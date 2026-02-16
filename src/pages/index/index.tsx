@@ -1,6 +1,6 @@
 import { View, Text, Image, Button } from '@tarojs/components';
 import Taro, { useLoad, downloadFile as TaroDownloadFile } from '@tarojs/taro';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Network } from '@/network';
 import './index.css';
 
@@ -286,17 +286,18 @@ const IndexPage = () => {
 		}
 	};
 
-	// 微信分享
-	useLoad(() => {
-		// 配置微信分享
-		Taro.onShareAppMessage(() => {
-			return {
-				title: '🧧 朋友圈九宫格 - AI智能生成',
-				path: '/pages/index/index',
-				imageUrl: generatedImageUrl || '',
-			};
-		});
-	});
+	// 微信分享配置（仅小程序端）
+	useEffect(() => {
+		if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP) {
+			Taro.onShareAppMessage(() => {
+				return {
+					title: '🧧 朋友圈九宫格 - AI智能生成',
+					path: '/pages/index/index',
+					imageUrl: generatedImageUrl || '',
+				};
+			});
+		}
+	}, [generatedImageUrl]);
 
 	return (
 		<View className="min-h-screen bg-gradient-to-b from-red-50 to-orange-50">
