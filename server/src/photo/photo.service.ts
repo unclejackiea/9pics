@@ -30,7 +30,7 @@ export class PhotoService {
 		const response = await this.imageClient.generate({
 			prompt: stylePrompt,
 			image: referenceImageUrl, // 参考图片
-			size: '4096x4096', // 4K超高清分辨率，最高清晰度
+			size: '3840x2160', // 4K UHD 分辨率，16:9 比例，最高清晰度
 			watermark: false, // 不加水印
 		});
 
