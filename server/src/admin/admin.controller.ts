@@ -227,4 +227,69 @@ export class AdminController {
 			};
 		}
 	}
+
+	// ==================== 飞书同步 ====================
+
+	/**
+	 * 从飞书同步所有数据
+	 */
+	@Post('sync-from-feishu')
+	async syncFromFeishu() {
+		try {
+			const result = await this.adminService.syncAllFromFeishu();
+			return {
+				code: 200,
+				msg: '同步成功',
+				data: result,
+			};
+		} catch (error) {
+			return {
+				code: 500,
+				msg: '同步失败',
+				data: null,
+			};
+		}
+	}
+
+	/**
+	 * 从飞书同步预设提示词
+	 */
+	@Post('sync-presets-from-feishu')
+	async syncPresetsFromFeishu() {
+		try {
+			const result = await this.adminService.syncPresetsFromFeishu();
+			return {
+				code: 200,
+				msg: '同步成功',
+				data: result,
+			};
+		} catch (error) {
+			return {
+				code: 500,
+				msg: '同步失败',
+				data: null,
+			};
+		}
+	}
+
+	/**
+	 * 从飞书同步API配置
+	 */
+	@Post('sync-api-configs-from-feishu')
+	async syncApiConfigsFromFeishu() {
+		try {
+			const result = await this.adminService.syncApiConfigsFromFeishu();
+			return {
+				code: 200,
+				msg: '同步成功',
+				data: result,
+			};
+		} catch (error) {
+			return {
+				code: 500,
+				msg: '同步失败',
+				data: null,
+			};
+		}
+	}
 }

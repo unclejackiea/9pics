@@ -87,6 +87,48 @@ const AdminPage = () => {
 		setShowModal(true);
 	};
 
+	// 从飞书同步数据
+	const handleSyncFromFeishu = async () => {
+		try {
+			Taro.showLoading({ title: '同步中...' });
+
+			const url = '/api/admin/sync-from-feishu';
+			const res = await Network.request({
+				url,
+				method: 'POST',
+			});
+
+			Taro.hideLoading();
+
+			if (res.data.code === 200 && res.data.data) {
+				const { presets, apiConfigs } = res.data.data;
+				Taro.showModal({
+					title: '同步成功',
+					content: `预设提示词：成功 ${presets.success}，失败 ${presets.failed}\nAPI配置：成功 ${apiConfigs.success}，失败 ${apiConfigs.failed}`,
+				});
+
+				// 重新加载数据
+				if (activeTab === 'presets') {
+					loadPresets();
+				} else {
+					loadApiConfigs();
+				}
+			} else {
+				Taro.showToast({
+					title: '同步失败',
+					icon: 'none',
+				});
+			}
+		} catch (error) {
+			Taro.hideLoading();
+			console.error('同步失败:', error);
+			Taro.showToast({
+				title: '同步失败',
+				icon: 'none',
+			});
+		}
+	};
+
 	// 打开编辑弹窗
 	const handleEdit = (item: any) => {
 		setEditingItem(item);
@@ -232,13 +274,21 @@ const AdminPage = () => {
 
 			{/* 内容区域 */}
 			<View className="px-4 py-4">
-				{/* 添加按钮 */}
-				<Button
-					className="mb-4 bg-blue-500 text-white rounded-lg py-3"
-					onClick={handleAdd}
-				>
-					+ 新建{activeTab === 'presets' ? '预设提示词' : 'API配置'}
-				</Button>
+				{/* 添加和同步按钮 */}
+				<View className="flex gap-3 mb-4">
+					<Button
+						className="flex-1 bg-blue-500 text-white rounded-lg py-3"
+						onClick={handleAdd}
+					>
+						+ 新建{activeTab === 'presets' ? '预设提示词' : 'API配置'}
+					</Button>
+					<Button
+						className="flex-1 bg-green-500 text-white rounded-lg py-3"
+						onClick={handleSyncFromFeishu}
+					>
+						📥 从飞书同步
+					</Button>
+				</View>
 
 				{/* 预设提示词列表 */}
 				{activeTab === 'presets' && (

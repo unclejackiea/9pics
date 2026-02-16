@@ -6,7 +6,7 @@ export class PhotoController {
 	constructor(private readonly photoService: PhotoService) {}
 
 	/**
-	 * 生成九宫格和文案
+	 * 生成九宫格（不再生成文案）
 	 */
 	@Post('generate')
 	async generateNineGrid(@Body() body: {
@@ -26,18 +26,11 @@ export class PhotoController {
 				body.userId,
 			);
 
-			// 2. 生成文案
-			const caption = await this.photoService.generateCaption(
-				body.originalImageUrl,
-				body.style,
-			);
-
-			// 3. 创建记录
+			// 2. 创建记录（不再生成文案）
 			const photoId = await this.photoService.createPhotoRecord({
 				userId: body.userId,
 				originalImageKey: body.originalImageKey,
 				generatedImageUrl, // 使用单张图URL
-				caption,
 				stylePrompt: body.stylePrompt,
 			});
 
@@ -47,7 +40,7 @@ export class PhotoController {
 				data: {
 					photoId,
 					generatedImageUrl, // 返回单张图URL
-					caption,
+					caption: '', // 不再返回文案
 				},
 			};
 		} catch (error) {
