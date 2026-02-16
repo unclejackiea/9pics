@@ -15,78 +15,46 @@ export class PhotoService {
 
 	/**
 	 * 生成九宫格分镜图（使用 SeedDream 4.5+ 模型）
-	 * @param imageUrl 参考图片URL
-	 * @param stylePrompt 风格提示词
+	 * 提示词已包含3x3九宫格要求，只需生成1张高清图
+	 * @param referenceImageUrl 参考图片URL
+	 * @param stylePrompt 风格提示词（已包含3x3九宫格要求）
 	 * @param userId 用户ID
-	 * @returns 生成的九宫格图片URL数组
+	 * @returns 生成的九宫格图片URL（单张）
 	 */
-	async generateNineGrid(imageUrl: string, stylePrompt: string, userId: string): Promise<{
-		imageUrls: string[]; // 9张图片URL
+	async generateNineGrid(referenceImageUrl: string, stylePrompt: string, userId: string): Promise<{
+		imageUrl: string; // 单张图片URL（包含3x3九宫格）
 	}> {
-		console.log('开始生成九宫格分镜图:', { imageUrl, stylePrompt, userId });
+		console.log('开始生成九宫格分镜图:', { referenceImageUrl, stylePrompt, userId });
 
-		// 定义9个分镜的提示词
-		const scenePrompts = [
-			`全景视角，展示整体氛围，${stylePrompt}`,
-			`特写镜头，突出主体细节，${stylePrompt}`,
-			`侧面视角，展示空间层次，${stylePrompt}`,
-			`动态瞬间，捕捉生动画面，${stylePrompt}`,
-			`细节特写，展现精致质感，${stylePrompt}`,
-			`俯视角度，展示场景全貌，${stylePrompt}`,
-			`情感瞬间，传达人物情绪，${stylePrompt}`,
-			`光影效果，营造氛围感，${stylePrompt}`,
-			`总结画面，呼应整体主题，${stylePrompt}`,
-		];
-
-		// 使用 SeedDream 模型批量生成9张图片
-		const requests = scenePrompts.map((prompt) => ({
-			prompt,
-			image: imageUrl, // 参考图片
-			size: '1024x1024',
+		// 使用 SeedDream 模型生成1张图片（提示词已包含3x3九宫格要求）
+		const response = await this.imageClient.generate({
+			prompt: stylePrompt,
+			image: referenceImageUrl, // 参考图片
+			size: '2K', // 2K分辨率，高质量
 			watermark: false, // 不加水印
-		}));
+		});
 
-		console.log('开始批量生成9张图片...');
-		const responses = await this.imageClient.batchGenerate(requests);
+		const helper = this.imageClient.getResponseHelper(response);
 
-		// 提取图片URL
-		const imageUrls: string[] = [];
-		const errors: string[] = [];
-
-		for (let i = 0; i < responses.length; i++) {
-			const response = responses[i];
-			const helper = this.imageClient.getResponseHelper(response);
-
-			if (helper.success && helper.imageUrls.length > 0) {
-				imageUrls.push(helper.imageUrls[0]);
-				console.log(`图片 ${i + 1} 生成成功:`, helper.imageUrls[0]);
-			} else {
-				const errorMsg = `图片 ${i + 1} 生成失败: ${helper.errorMessages.join(', ')}`;
-				console.error(errorMsg);
-				errors.push(errorMsg);
-			}
+		if (!helper.success || helper.imageUrls.length === 0) {
+			const errorMsg = helper.errorMessages.join(', ');
+			console.error('图片生成失败:', errorMsg);
+			throw new Error(`生成失败: ${errorMsg}`);
 		}
 
-		if (errors.length > 0) {
-			console.error('部分图片生成失败:', errors);
-			throw new Error(`生成失败: ${errors.join('; ')}`);
-		}
+		const imageUrl = helper.imageUrls[0];
+		console.log('九宫格分镜图生成完成:', imageUrl);
 
-		if (imageUrls.length === 0) {
-			throw new Error('生成失败：所有图片均未生成');
-		}
-
-		console.log('九宫格分镜图生成完成，共', imageUrls.length, '张图片');
-		return { imageUrls };
+		return { imageUrl };
 	}
 
 	/**
-	 * 创建照片记录（存储9张图片URL）
+	 * 创建照片记录（存储单张图片URL）
 	 */
 	async createPhotoRecord(data: {
 		userId: string;
 		originalImageKey: string;
-		imageUrls: string[]; // 九宫格图片URL数组
+		imageUrl: string; // 九宫格图片URL（单张）
 		stylePrompt: string;
 	}): Promise<string> {
 		console.log('创建照片记录:', data);
@@ -96,7 +64,7 @@ export class PhotoService {
 			.insert({
 				user_id: data.userId,
 				original_image_key: data.originalImageKey,
-				generated_image_urls: data.imageUrls, // 存储图片URL数组
+				generated_image_url: data.imageUrl, // 存储单张图URL
 				caption: '', // 不再生成文案
 				style_prompt: data.stylePrompt,
 			})

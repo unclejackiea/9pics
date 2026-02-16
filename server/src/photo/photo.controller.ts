@@ -19,8 +19,8 @@ export class PhotoController {
 		console.log('收到生成请求:', body);
 
 		try {
-			// 1. 生成九宫格分镜图（9张图片）
-			const { imageUrls } = await this.photoService.generateNineGrid(
+			// 1. 生成九宫格分镜图（单张图片，提示词已包含3x3要求）
+			const { imageUrl } = await this.photoService.generateNineGrid(
 				body.originalImageUrl,
 				body.stylePrompt,
 				body.userId,
@@ -30,7 +30,7 @@ export class PhotoController {
 			const photoId = await this.photoService.createPhotoRecord({
 				userId: body.userId,
 				originalImageKey: body.originalImageKey,
-				imageUrls, // 存储图片URL数组
+				imageUrl, // 存储单张图URL
 				stylePrompt: body.stylePrompt,
 			});
 
@@ -39,7 +39,7 @@ export class PhotoController {
 				msg: '生成成功',
 				data: {
 					photoId,
-					imageUrls, // 返回9张图片URL
+					imageUrl, // 返回单张图片URL
 					caption: '', // 不再返回文案
 				},
 			};

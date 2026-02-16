@@ -50,7 +50,7 @@ const IndexPage = () => {
 	const [originalImageUrl, setOriginalImageUrl] = useState('');
 	const [selectedPrompt, setSelectedPrompt] = useState(STYLE_PRESETS[1].prompt); // 默认选中"过年感"
 	const [style, setStyle] = useState(STYLE_PRESETS[1].name);
-	const [generatedImageUrls, setGeneratedImageUrls] = useState<string[]>([]); // 九宫格图片数组
+	const [generatedImageUrl, setGeneratedImageUrl] = useState(''); // 九宫格图片URL（单张）
 	const [photoId, setPhotoId] = useState('');
 	const [isGenerating, setIsGenerating] = useState(false);
 	const [userId, setUserId] = useState('');
@@ -173,7 +173,7 @@ const IndexPage = () => {
 			Taro.hideLoading();
 
 			if (res.data.code === 200 && res.data.data) {
-				setGeneratedImageUrls(res.data.data.imageUrls); // 9张图URL数组
+				setGeneratedImageUrl(res.data.data.imageUrl); // 单张图URL
 				setPhotoId(res.data.data.photoId);
 				Taro.showToast({
 					title: '生成成功',
@@ -294,11 +294,11 @@ const IndexPage = () => {
 				return {
 					title: '🧧 朋友圈九宫格 - AI智能生成',
 					path: '/pages/index/index',
-					imageUrl: generatedImageUrls[0] || '',
+					imageUrl: generatedImageUrl || '',
 				};
 			});
 		}
-	}, [generatedImageUrls]);
+	}, [generatedImageUrl]);
 
 	return (
 		<View className="min-h-screen bg-gradient-to-b from-red-50 to-orange-50">
@@ -375,7 +375,7 @@ const IndexPage = () => {
 				</View>
 
 				{/* 生成按钮 */}
-				{!isGenerating && generatedImageUrls.length === 0 && (
+				{!isGenerating && !generatedImageUrl && (
 					<Button
   className="w-full bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg rounded-2xl py-4 shadow-lg"
   onClick={generateNineGrid}
@@ -395,24 +395,18 @@ const IndexPage = () => {
 				)}
 
 				{/* 生成结果展示 */}
-				{generatedImageUrls.length > 0 && (
+				{generatedImageUrl && (
 					<View className="bg-white rounded-3xl p-4 shadow-lg border-4 border-red-100 mb-4">
 						{/* 九宫格展示 */}
 						<Text className="block text-xl font-bold text-red-900 mb-4">
 							🖼️ 九宫格分镜图
 						</Text>
 						<View className="bg-red-50 rounded-2xl p-3 mb-4">
-							<View className="grid grid-cols-3 gap-1">
-								{generatedImageUrls.map((url, index) => (
-									<View key={index} className="aspect-square">
-										<Image
-  className="w-full h-full rounded-lg"
-  src={url}
-  mode="aspectFill"
-										/>
-									</View>
-								))}
-							</View>
+							<Image
+  className="w-full rounded-xl"
+  src={generatedImageUrl}
+  mode="widthFix"
+							/>
 						</View>
 
 						{/* 下载和分享按钮 */}
