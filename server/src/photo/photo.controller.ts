@@ -6,7 +6,7 @@ export class PhotoController {
 	constructor(private readonly photoService: PhotoService) {}
 
 	/**
-	 * 生成九宫格（不再生成文案）
+	 * 生成九宫格（使用 SeedDream 4.5+）
 	 */
 	@Post('generate')
 	async generateNineGrid(@Body() body: {
@@ -19,8 +19,8 @@ export class PhotoController {
 		console.log('收到生成请求:', body);
 
 		try {
-			// 1. 生成九宫格分镜图
-			const { generatedImageUrl } = await this.photoService.generateNineGrid(
+			// 1. 生成九宫格分镜图（9张图片）
+			const { imageUrls } = await this.photoService.generateNineGrid(
 				body.originalImageUrl,
 				body.stylePrompt,
 				body.userId,
@@ -30,7 +30,7 @@ export class PhotoController {
 			const photoId = await this.photoService.createPhotoRecord({
 				userId: body.userId,
 				originalImageKey: body.originalImageKey,
-				generatedImageUrl, // 使用单张图URL
+				imageUrls, // 存储图片URL数组
 				stylePrompt: body.stylePrompt,
 			});
 
@@ -39,7 +39,7 @@ export class PhotoController {
 				msg: '生成成功',
 				data: {
 					photoId,
-					generatedImageUrl, // 返回单张图URL
+					imageUrls, // 返回9张图片URL
 					caption: '', // 不再返回文案
 				},
 			};
@@ -47,7 +47,7 @@ export class PhotoController {
 			console.error('生成失败:', error);
 			return {
 				code: 500,
-				msg: '生成失败',
+				msg: error.message || '生成失败',
 				data: null,
 			};
 		}

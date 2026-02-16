@@ -30,7 +30,8 @@ export const photos = pgTable(
 		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 		user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: 'cascade' }),
 		original_image_key: varchar("original_image_key", { length: 500 }).notNull(),
-		generated_image_url: varchar("generated_image_url", { length: 1000 }).notNull(), // 九宫格分镜图URL（单张）
+		generated_image_url: varchar("generated_image_url", { length: 1000 }), // 旧字段：九宫格分镜图URL（单张）
+		generated_image_urls: jsonb("generated_image_urls"), // 新字段：九宫格图片URL数组
 		caption: text("caption").notNull(), // AI生成的文案
 		style_prompt: varchar("style_prompt", { length: 500 }).notNull(), // 风格提示词
 		is_paid: boolean("is_paid").notNull().default(false), // 是否已付费

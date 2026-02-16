@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '@/app.module';
 import * as express from 'express';
 import { HttpStatusInterceptor } from '@/interceptors/http-status.interceptor';
+import { initDatabase } from './database-init';
 
 function parsePort(): number {
   const args = process.argv.slice(2);
@@ -16,6 +17,9 @@ function parsePort(): number {
 }
 
 async function bootstrap() {
+  // 初始化数据库结构
+  await initDatabase();
+
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
