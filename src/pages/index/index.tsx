@@ -314,6 +314,16 @@ const IndexPage = () => {
 				</Text>
 			</View>
 
+			{/* 后台管理入口 */}
+			<View className="px-4 mb-2">
+				<Button
+					className="w-full bg-gray-100 text-gray-600 rounded-lg py-2 text-sm"
+					onClick={() => Taro.navigateTo({ url: '/pages/admin/index' })}
+				>
+					⚙️ 后台管理
+				</Button>
+			</View>
+
 			{/* 主内容区 */}
 			<View className="px-4 pb-20">
 				{/* 上传区域 */}
