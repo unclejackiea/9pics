@@ -2,6 +2,7 @@ import { View, Text, Image, Button } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useState, useEffect } from 'react';
 import { Network } from '@/network';
+import rewardQrCode from '@/assets/reward_qr_code.jpg';
 import './index.css';
 
 // 6种风格标签定义
@@ -54,6 +55,8 @@ const IndexPage = () => {
 	const [isGenerating, setIsGenerating] = useState(false);
 	const [userId, setUserId] = useState('');
 	const [showRewardModal, setShowRewardModal] = useState(false);
+	const [showQrCodeModal, setShowQrCodeModal] = useState(false);
+	const [selectedAmount, setSelectedAmount] = useState(0);
 
 	useLoad(async () => {
 		// 初始化用户（模拟登录）
@@ -206,24 +209,9 @@ const IndexPage = () => {
 
 	// 打赏
 	const handleReward = (amount: number) => {
-		Taro.showModal({
-			title: '打赏',
-			content: `感谢您的支持！请添加微信 jackie8700 发送红包 ${amount} 元`,
-			showCancel: false,
-			success: () => {
-				// 复制微信号
-				Taro.setClipboardData({
-					data: 'jackie8700',
-					success: () => {
-						Taro.showToast({
-							title: '微信号已复制',
-							icon: 'success',
-						});
-					},
-				});
-			},
-		});
+		setSelectedAmount(amount);
 		setShowRewardModal(false);
+		setShowQrCodeModal(true);
 	};
 
 	// 分享给好友（生成H5海报）
@@ -452,6 +440,39 @@ const IndexPage = () => {
   onClick={() => setShowRewardModal(false)}
 							>
 								取消
+							</Button>
+						</View>
+					</View>
+				)}
+
+				{/* 收款码弹窗 */}
+				{showQrCodeModal && (
+					<View className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+						<View className="bg-white rounded-3xl p-6 mx-4 w-full max-w-sm">
+							<Text className="block text-2xl font-bold text-center text-red-900 mb-4">
+								💝 扫码打赏
+							</Text>
+							<Text className="block text-center text-gray-600 mb-4">
+								感谢您的支持！请扫码打赏 {selectedAmount} 元
+							</Text>
+
+							<View className="flex justify-center mb-4">
+								<Image
+  className="w-64 h-64 rounded-xl"
+  src={rewardQrCode}
+  mode="aspectFit"
+								/>
+							</View>
+
+							<Text className="block text-center text-sm text-gray-500 mb-6">
+								💡 使用微信扫描上方二维码完成打赏
+							</Text>
+
+							<Button
+  className="w-full bg-gray-200 text-gray-600 font-semibold rounded-xl py-3"
+  onClick={() => setShowQrCodeModal(false)}
+							>
+								关闭
 							</Button>
 						</View>
 					</View>
