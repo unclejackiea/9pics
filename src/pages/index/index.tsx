@@ -1,5 +1,5 @@
 import { View, Text, Image, Button } from '@tarojs/components';
-import Taro, { useLoad, downloadFile as TaroDownloadFile } from '@tarojs/taro';
+import Taro, { useLoad } from '@tarojs/taro';
 import { useState, useEffect } from 'react';
 import { Network } from '@/network';
 import './index.css';
@@ -51,10 +51,9 @@ const IndexPage = () => {
 	const [selectedPrompt, setSelectedPrompt] = useState(STYLE_PRESETS[1].prompt); // 默认选中"过年感"
 	const [style, setStyle] = useState(STYLE_PRESETS[1].name);
 	const [generatedImageUrl, setGeneratedImageUrl] = useState(''); // 九宫格图片URL（单张）
-	const [photoId, setPhotoId] = useState('');
 	const [isGenerating, setIsGenerating] = useState(false);
 	const [userId, setUserId] = useState('');
-	const [freeDownloads, setFreeDownloads] = useState(0);
+	const [showRewardModal, setShowRewardModal] = useState(false);
 
 	useLoad(async () => {
 		// 初始化用户（模拟登录）
@@ -75,7 +74,6 @@ const IndexPage = () => {
 
 			if (res.data.code === 200 && res.data.data) {
 				setUserId(res.data.data.id);
-				setFreeDownloads(res.data.data.free_downloads);
 			}
 		} catch (error) {
 			console.error('初始化用户失败:', error);
@@ -174,7 +172,6 @@ const IndexPage = () => {
 
 			if (res.data.code === 200 && res.data.data) {
 				setGeneratedImageUrl(res.data.data.imageUrl); // 单张图URL
-				setPhotoId(res.data.data.photoId);
 				Taro.showToast({
 					title: '生成成功',
 					icon: 'success',
@@ -192,97 +189,66 @@ const IndexPage = () => {
 		}
 	};
 
-	// 下载图片
-	const downloadImage = async (useFree: boolean) => {
-		try {
-			Taro.showLoading({ title: '获取下载链接...' });
-
-			const res = await Network.request({
-				url: '/api/download/get-link',
-				method: 'POST',
-				data: {
-					photoId,
-					userId,
-					useFree,
-				},
-			});
-
-			Taro.hideLoading();
-
-			if (res.data.code === 200 && res.data.data) {
-				const downloadUrl = res.data.data.downloadUrl;
-
-				if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP) {
-					// 小程序端：保存图片到相册
-					TaroDownloadFile({
-						url: downloadUrl,
-						success: (downloadRes) => {
-							if (downloadRes.statusCode === 200) {
-								Taro.saveImageToPhotosAlbum({
-									filePath: downloadRes.tempFilePath,
-									success: () => {
-										Taro.showToast({
-											title: '保存成功',
-											icon: 'success',
-										});
-										// 更新免费次数
-										if (useFree) {
-											setFreeDownloads((prev) => Math.max(0, prev - 1));
-										}
-									},
-									fail: () => {
-										Taro.showToast({
-											title: '保存失败',
-											icon: 'none',
-										});
-									},
-								});
-							}
-						},
-					});
-				} else {
-					// H5 端：直接打开链接
-					window.open(downloadUrl, '_blank');
-					Taro.showToast({
-						title: '打开下载链接',
-						icon: 'success',
-					});
-					if (useFree) {
-						setFreeDownloads((prev) => Math.max(0, prev - 1));
-					}
-				}
-			}
-		} catch (error) {
-			Taro.hideLoading();
-			console.error('下载失败:', error);
-			Taro.showToast({
-				title: '下载失败',
-				icon: 'none',
+	// 点击放大图片
+	const previewImage = () => {
+		if (generatedImageUrl) {
+			Taro.previewImage({
+				current: generatedImageUrl,
+				urls: [generatedImageUrl],
 			});
 		}
 	};
 
-	// 分享给好友
-	const shareToFriend = async () => {
-		try {
-			const res = await Network.request({
-				url: '/api/user/share',
-				method: 'POST',
-				data: { userId },
-			});
+	// 重新生成
+	const regenerate = () => {
+		setGeneratedImageUrl('');
+	};
 
-			if (res.data.code === 200 && res.data.data) {
-				setFreeDownloads(res.data.data.free_downloads);
-				Taro.showToast({
-					title: '分享成功，获得一次免费下载机会',
-					icon: 'success',
+	// 打赏
+	const handleReward = (amount: number) => {
+		Taro.showModal({
+			title: '打赏',
+			content: `感谢您的支持！请添加微信 jackie8700 发送红包 ${amount} 元`,
+			showCancel: false,
+			success: () => {
+				// 复制微信号
+				Taro.setClipboardData({
+					data: 'jackie8700',
+					success: () => {
+						Taro.showToast({
+							title: '微信号已复制',
+							icon: 'success',
+						});
+					},
 				});
-			}
-		} catch (error) {
-			console.error('分享失败:', error);
+			},
+		});
+		setShowRewardModal(false);
+	};
+
+	// 分享给好友（生成H5海报）
+	const shareToFriend = () => {
+		if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP) {
+			// 小程序端：触发微信分享
+			Taro.showShareMenu({
+				withShareTicket: true,
+				menus: ['shareAppMessage', 'shareTimeline'],
+			});
 			Taro.showToast({
-				title: '分享失败',
+				title: '点击右上角分享',
 				icon: 'none',
+			});
+		} else {
+			// H5端：复制链接分享
+			const shareUrl = window.location.href;
+			Taro.setClipboardData({
+				data: shareUrl,
+				success: () => {
+					Taro.showToast({
+						title: '链接已复制，分享给好友',
+						icon: 'success',
+					});
+				},
 			});
 		}
 	};
@@ -406,33 +372,86 @@ const IndexPage = () => {
   className="w-full rounded-xl"
   src={generatedImageUrl}
   mode="widthFix"
+  onClick={previewImage}
+  showMenuByLongpress
 							/>
 						</View>
 
-						{/* 下载和分享按钮 */}
-						<View className="flex flex-col gap-3">
-							{freeDownloads > 0 ? (
-								<Button
-  className="w-full bg-gradient-to-r from-green-500 to-green-400 text-white font-semibold rounded-xl py-3"
-  onClick={() => downloadImage(true)}
-								>
-									🎁 免费下载（剩余 {freeDownloads} 次）
-								</Button>
-							) : (
-								<Button
-  className="w-full bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold rounded-xl py-3"
-  onClick={() => downloadImage(false)}
-								>
-									💰 付费下载（1.99元）
-								</Button>
-							)}
+						{/* 提示文字 */}
+						<Text className="block text-center text-sm text-gray-500 mb-4">
+							💡 点击图片可放大查看，长按可保存
+						</Text>
 
+						{/* 分享和再次生成按钮 */}
+						<View className="flex flex-col gap-3">
 							<Button
   className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-xl py-3"
   onClick={shareToFriend}
   openType="share"
 							>
-								🎊 分享给好友（获得免费次数）
+								🎊 分享给好友
+							</Button>
+
+							<Button
+  className="w-full bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold rounded-xl py-3"
+  onClick={regenerate}
+							>
+								🔄 再次生成
+							</Button>
+
+							<Button
+  className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white font-semibold rounded-xl py-3"
+  onClick={() => setShowRewardModal(true)}
+							>
+								💝 给大叔打赏
+							</Button>
+						</View>
+					</View>
+				)}
+
+				{/* 打赏弹窗 */}
+				{showRewardModal && (
+					<View className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+						<View className="bg-white rounded-3xl p-6 mx-4 w-full max-w-sm">
+							<Text className="block text-2xl font-bold text-center text-red-900 mb-4">
+								💝 给大叔打赏
+							</Text>
+							<Text className="block text-center text-gray-600 mb-6">
+								感谢您的支持，请选择打赏金额
+							</Text>
+
+							<View className="flex flex-col gap-3 mb-6">
+								<Button
+  className="w-full bg-gradient-to-r from-red-400 to-pink-400 text-white font-semibold rounded-xl py-3"
+  onClick={() => handleReward(1.88)}
+								>
+									💰 1.88 元
+								</Button>
+								<Button
+  className="w-full bg-gradient-to-r from-orange-400 to-yellow-400 text-white font-semibold rounded-xl py-3"
+  onClick={() => handleReward(3.88)}
+								>
+									💰 3.88 元
+								</Button>
+								<Button
+  className="w-full bg-gradient-to-r from-green-400 to-teal-400 text-white font-semibold rounded-xl py-3"
+  onClick={() => handleReward(5.88)}
+								>
+									💰 5.88 元
+								</Button>
+								<Button
+  className="w-full bg-gradient-to-r from-purple-400 to-indigo-400 text-white font-semibold rounded-xl py-3"
+  onClick={() => handleReward(8.88)}
+								>
+									💰 8.88 元
+								</Button>
+							</View>
+
+							<Button
+  className="w-full bg-gray-200 text-gray-600 font-semibold rounded-xl py-3"
+  onClick={() => setShowRewardModal(false)}
+							>
+								取消
 							</Button>
 						</View>
 					</View>
@@ -441,13 +460,6 @@ const IndexPage = () => {
 
 			{/* 底部装饰 */}
 			<View className="w-full h-2 bg-gradient-to-r from-yellow-500 via-red-600 to-yellow-500" />
-
-			{/* 免费次数提示 */}
-			<View className="fixed bottom-4 left-4 right-4 bg-gradient-to-r from-red-600 to-red-500 rounded-2xl px-4 py-3 shadow-lg">
-				<Text className="text-white text-center text-sm">
-					🎁 免费下载次数：{freeDownloads} 次 | 分享给好友获得免费机会
-				</Text>
-			</View>
 		</View>
 	);
 };
